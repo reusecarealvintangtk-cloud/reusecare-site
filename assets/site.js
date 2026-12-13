@@ -79,7 +79,11 @@ document.addEventListener('click', (event) => {
   } else if (host === 'wa.me' || host === 'api.whatsapp.com' || host.endsWith('.whatsapp.com')) {
     trackEvent('whatsapp_click', { page_path: pagePath, link_text: linkText });
   } else if (destination.pathname === '/request-a-quote/' || href === '#quote' || destination.hash === '#quote') {
-    trackEvent('request_quote_click', { page_path: pagePath, destination_path: destination.pathname });
+    trackEvent('request_quote_click', {
+      page_path: pagePath,
+      destination_path: destination.pathname,
+      request_type: destination.pathname === '/request-a-quote/' && destination.searchParams.get('request') === 'sample' ? 'sample' : 'quote'
+    });
   }
 });
 
@@ -173,7 +177,7 @@ if (quoteForm) {
     "inserts-white": ["White Cloth Diaper Inserts","Diaper Inserts"],
     "inserts-gusseted": ["Gusseted Charcoal Diaper Inserts","Diaper Inserts"],
     "inserts-hemp-cotton": ["Hemp & Cotton Diaper Inserts","Diaper Inserts"],
-    'pul-fabric': ['PUL Fabric — 150 cm, 120 g/m², MOQ 5 metres', 'PUL Fabric'],
+    'pul-fabric': ['PUL Fabric', 'PUL Fabric'],
     'reusable-nursing-pads': ['Reusable Nursing Pads — PUL, one size', 'Reusable Nursing Pads'],
     'reusable-swim-diapers': ['Reusable Swim Diapers — PUL, one size', 'Reusable Swim Diapers'],
     'baby-bibs': ['Baby Bibs — PUL or cotton, one size', 'Baby Bibs'],
@@ -205,7 +209,19 @@ if (quoteForm) {
     'inserts': ['Diaper Inserts', 'Diaper Inserts'],
     'wet-bags': ['Wet Bags', 'Wet Bags / Accessories']
   };
-  const makeProductBrief = (name) => 'Selected style / model: ' + name + '\nQuantity: \nDimensions or fit requirements: \nLayer / material preference: \nPrinting / packaging: \nDestination country and shipping needs: \nStock availability or custom order: ';
+  const briefFieldsByProduct = {
+    'PUL Fabric': ['Trial or bulk length in metres', 'Sample or color references'],
+    'Reusable Menstrual Pads': ['Sizes and quantities by style', 'Materials, absorbency target and pack contents'],
+    'Period Underwear': ['Size range and measurements', 'Quantities by size and color', 'Gusset and absorbency targets', 'Branding and retail pack']
+  };
+  const defaultBriefFields = ['Quantity', 'Dimensions or fit requirements', 'Layer / material preference', 'Printing / packaging'];
+  const makeProductBrief = (name, product, sample = false) => [
+    ...(sample ? ['Request: Sample and quote'] : []),
+    'Selected style / model: ' + name,
+    ...(briefFieldsByProduct[product] || defaultBriefFields).map(field => field + ': '),
+    'Destination country and shipping needs: ',
+    'Stock availability or custom order: '
+  ].join('\n');
   let generatedBrief = '';
   const quoteParams = new URLSearchParams(location.search);
   const styleKey = quoteParams.get('style');
@@ -252,7 +268,10 @@ if (quoteForm) {
     const messageField = quoteForm.querySelector('[name="message"]');
     if (productField && !productField.value) productField.value = selection[1];
     const selectedName = safeModel || selection[0];
-    if (messageField && !messageField.value) { generatedBrief = makeProductBrief(selectedName); messageField.value = generatedBrief; }
+    if (messageField && !messageField.value) {
+      generatedBrief = makeProductBrief(selectedName, selection[1], quoteParams.get('request') === 'sample');
+      messageField.value = generatedBrief;
+    }
     if (modelField) { modelField.defaultValue = selectedName; modelField.value = selectedName; }
     if (imageField) { imageField.defaultValue = safeImage; imageField.value = safeImage; }
     if (sourceField) { sourceField.defaultValue = safeSource; sourceField.value = safeSource; }
@@ -294,7 +313,10 @@ if (quoteForm) {
         context.textContent = productSelect.value ? 'Selected product line: ' + productSelect.value + '. Add a style name or reference link below.' : '';
       }
       const messageField = quoteForm.querySelector('[name="message"]');
-      if (generatedBrief && messageField?.value === generatedBrief) { generatedBrief = productSelect.value ? makeProductBrief(productSelect.value) : ''; messageField.value = generatedBrief; }
+      if (generatedBrief && messageField?.value === generatedBrief) {
+        generatedBrief = productSelect.value ? makeProductBrief(productSelect.value, productSelect.value) : '';
+        messageField.value = generatedBrief;
+      }
     }
   };
   productSelect?.addEventListener('change', updateQuantityFields);
