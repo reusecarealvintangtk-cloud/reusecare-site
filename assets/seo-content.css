@@ -66,7 +66,7 @@
 .evidence-related span{color:#526654;font-size:13px;line-height:1.6}
 
 @media(max-width:900px){
-  .intent-brief-grid,.evidence-hero-grid,.evidence-layout{grid-template-columns:1fr;gap:36px}
+  .intent-brief-grid,.evidence-hero-grid,.evidence-layout{grid-template-columns:minmax(0,1fr);gap:36px}
   .evidence-aside{position:static}
   .resource-directory{grid-template-columns:minmax(0,1fr)}
   .resource-entry:first-child{grid-column:auto}
