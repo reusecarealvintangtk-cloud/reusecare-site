@@ -79,10 +79,11 @@ document.addEventListener('click', (event) => {
   } else if (host === 'wa.me' || host === 'api.whatsapp.com' || host.endsWith('.whatsapp.com')) {
     trackEvent('whatsapp_click', { page_path: pagePath, link_text: linkText });
   } else if (destination.pathname === '/request-a-quote/' || href === '#quote' || destination.hash === '#quote') {
+    const request = destination.searchParams.get('request');
     trackEvent('request_quote_click', {
       page_path: pagePath,
       destination_path: destination.pathname,
-      request_type: destination.pathname === '/request-a-quote/' && destination.searchParams.get('request') === 'sample' ? 'sample' : 'quote'
+      request_type: destination.pathname === '/request-a-quote/' && ['sample', 'stock'].includes(request) ? request : 'quote'
     });
   }
 });
@@ -215,8 +216,8 @@ if (quoteForm) {
     'Period Underwear': ['Size range and measurements', 'Quantities by size and color', 'Gusset and absorbency targets', 'Branding and retail pack']
   };
   const defaultBriefFields = ['Quantity', 'Dimensions or fit requirements', 'Layer / material preference', 'Printing / packaging'];
-  const makeProductBrief = (name, product, sample = false) => [
-    ...(sample ? ['Request: Sample and quote'] : []),
+  const makeProductBrief = (name, product, request) => [
+    ...(request === 'sample' ? ['Request: Sample and quote'] : []),
     'Selected style / model: ' + name,
     ...(briefFieldsByProduct[product] || defaultBriefFields).map(field => field + ': '),
     'Destination country and shipping needs: ',
@@ -224,6 +225,14 @@ if (quoteForm) {
   ].join('\n');
   let generatedBrief = '';
   const quoteParams = new URLSearchParams(location.search);
+  const request = quoteParams.get('request');
+  const stockBrief = (product = '') => [
+    'Request: Current stock list and starter order quote',
+    'Product or styles of interest: ' + product,
+    'Quantity by style, size or color: ',
+    'Destination country and postcode: ',
+    'Labels or retail packaging, if needed: '
+  ].join('\n');
   const styleKey = quoteParams.get('style');
   const selection = Object.hasOwn(styles, styleKey) ? styles[styleKey] : null;
   const modelParam = quoteParams.get('model') || '';
@@ -237,6 +246,11 @@ if (quoteForm) {
   const modelField = quoteForm.querySelector('[name="product_model"]');
   const imageField = quoteForm.querySelector('[name="product_image"]');
   const sourceField = quoteForm.querySelector('[name="source_url"]');
+  const messageField = quoteForm.querySelector('[name="message"]');
+  if (request === 'stock' && messageField && !messageField.value) {
+    generatedBrief = stockBrief(selection?.[0]);
+    messageField.value = generatedBrief;
+  }
   const renderSelectedReference = (name, image, source) => {
     const context = document.querySelector('#selected-product-context');
     if (!context || !name) return;
@@ -265,11 +279,10 @@ if (quoteForm) {
   };
   if (selection) {
     const productField = quoteForm.querySelector('[name="product"]');
-    const messageField = quoteForm.querySelector('[name="message"]');
     if (productField && !productField.value) productField.value = selection[1];
     const selectedName = safeModel || selection[0];
     if (messageField && !messageField.value) {
-      generatedBrief = makeProductBrief(selectedName, selection[1], quoteParams.get('request') === 'sample');
+      generatedBrief = makeProductBrief(selectedName, selection[1], request);
       messageField.value = generatedBrief;
     }
     if (modelField) { modelField.defaultValue = selectedName; modelField.value = selectedName; }
@@ -312,9 +325,9 @@ if (quoteForm) {
         context.hidden = !productSelect.value;
         context.textContent = productSelect.value ? 'Selected product line: ' + productSelect.value + '. Add a style name or reference link below.' : '';
       }
-      const messageField = quoteForm.querySelector('[name="message"]');
       if (generatedBrief && messageField?.value === generatedBrief) {
-        generatedBrief = productSelect.value ? makeProductBrief(productSelect.value, productSelect.value) : '';
+        const product = productSelect.value;
+        generatedBrief = request === 'stock' ? stockBrief(product) : product ? makeProductBrief(product, product) : '';
         messageField.value = generatedBrief;
       }
     }
