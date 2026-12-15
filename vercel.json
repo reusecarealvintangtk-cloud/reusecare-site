@@ -16,6 +16,11 @@
       "source": "/resources/pul-vs-tpu.html",
       "destination": "/resources/pul-vs-tpu/",
       "permanent": true
+    },
+    {
+      "source": "/resources/fabric-waterproof-testing/",
+      "destination": "/resources/pul-fabric-waterproof-testing/",
+      "permanent": true
     }
   ],
   "rewrites": [
