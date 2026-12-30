@@ -211,7 +211,7 @@ if (quoteForm) {
     'wet-bags': ['Wet Bags', 'Wet Bags / Accessories']
   };
   const briefFieldsByProduct = {
-    'PUL Fabric': ['Trial or bulk length in metres', 'Sample or color references'],
+    'PUL Fabric': ['Length in metres or number of rolls and preferred length per roll', 'Sample or color references'],
     'Reusable Menstrual Pads': ['Sizes and quantities by style', 'Materials, absorbency target and pack contents'],
     'Period Underwear': ['Size range and measurements', 'Quantities by size and color', 'Gusset and absorbency targets', 'Branding and retail pack']
   };
@@ -306,14 +306,15 @@ if (quoteForm) {
     if (quantityUnit) {
       const previous = quantityUnit.value;
       const units = fabric ? [['metres','Metres']] : nursing ? [['pieces','Pieces'],['pairs','Pairs'],['sets','Sets']] : [['pieces','Pieces'],['sets','Sets']];
+      if (pul) units.push(['rolls', 'Rolls']);
       if (underwear) units.splice(0, units.length, ['pairs', 'Pairs'], ['sets', 'Sets']);
       if (liners) units.splice(0, units.length, ['rolls', 'Rolls']);
       if (productSelect?.value === 'Multiple Categories') units.push(['mixed','Mixed units — specify in details']);
       quantityUnit.replaceChildren(...units.map(([value,label]) => new Option(label,value)));
       if (units.some(([value]) => value === previous)) quantityUnit.value = previous;
     }
-    if (quantityInput) quantityInput.placeholder = liners ? 'e.g. 300 rolls' : fabric ? (inner ? 'e.g. 50 metres' : 'e.g. 5 or 50 metres') : underwear ? 'e.g. 300; choose pairs or sets' : nursing ? 'e.g. 300; choose pieces, pairs or sets' : 'e.g. 300; specify any split between styles';
-    if (quantityHelp) quantityHelp.textContent = liners ? 'Enter the number of rolls. Include your target sheets per roll in Project Details.' : inner ? 'Inner-fabric width, weight and minimum order are confirmed with your quote. Specify metres.' : pul ? 'PUL minimum: 5 metres. Custom-print quantities are confirmed separately.' : 'Pack quantities vary by product. For sets, include the pieces per set in Project Details.';
+    if (quantityInput) quantityInput.placeholder = liners ? 'e.g. 300 rolls' : fabric ? (inner ? 'e.g. 50 metres' : 'e.g. 5; choose metres or rolls') : underwear ? 'e.g. 300; choose pairs or sets' : nursing ? 'e.g. 300; choose pieces, pairs or sets' : 'e.g. 300; specify any split between styles';
+    if (quantityHelp) quantityHelp.textContent = liners ? 'Enter the number of rolls. Include your target sheets per roll in Project Details.' : inner ? 'Inner-fabric width, weight and minimum order are confirmed with your quote. Specify metres.' : pul ? 'PUL minimum: 5 metres. For rolls, tell us your preferred length per roll in Project Details. Custom-print minimums are confirmed separately.' : 'Pack quantities vary by product. For sets, include the pieces per set in Project Details.';
     if (event?.type === 'change') {
       const context = document.querySelector('#selected-product-context');
       if (selection && productSelect.value !== selection[1]) {
